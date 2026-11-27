@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Google Dork Assistant · OSINT</title>
+<style>
+/* ============================================================================
+   GOOGLE DORK ASSISTANT — OSINT multi-objetivo
+   Tema oscuro (Kali / Burp / Shodan) + tema claro. Sin dependencias externas.
+   ========================================================================= */
+
+:root{
+  --bg:#080b0f; --bg-grid:rgba(0,229,200,.025);
+  --panel:#0f151c; --panel-2:#141d26; --panel-3:#1a242f;
+  --border:#1e2b36; --border-soft:#16202a;
+  --text:#dce6ee; --text-2:#8fa3b4; --text-3:#5a6b7a;
+  --accent:#00e5c8; --accent-dim:#00b39c;
+  --accent-bg:rgba(0,229,200,.09); --accent-glow:rgba(0,229,200,.28);
+  --warn:#ffb340; --warn-bg:rgba(255,179,64,.11);
+  --danger:#ff5d5d; --danger-bg:rgba(255,93,93,.11);
+  --ok:#51d88a; --ok-bg:rgba(81,216,138,.11);
+  --info:#4aa8ff; --info-bg:rgba(74,168,255,.11);
+  --purple:#b98cff; --purple-bg:rgba(185,140,255,.11);
+  --shadow:0 10px 34px rgba(0,0,0,.55); --radius:4px;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono","Fira Code",Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+:root[data-theme="light"]{
+  --bg:#eef1f4; --bg-grid:rgba(0,120,110,.035);
+  --panel:#fff; --panel-2:#f4f7f9; --panel-3:#e9eef2;
+  --border:#d2dae1; --border-soft:#e3e9ee;
+  --text:#0f1a22; --text-2:#4a5b68; --text-3:#7b8b98;
+  --accent:#00897b; --accent-dim:#00695f;
+  --accent-bg:rgba(0,137,123,.09); --accent-glow:rgba(0,137,123,.22);
+  --warn:#b06f00; --warn-bg:rgba(176,111,0,.1);
+  --danger:#c0392b; --danger-bg:rgba(192,57,43,.1);
+  --ok:#1e8449; --ok-bg:rgba(30,132,73,.1);
+  --info:#1565c0; --info-bg:rgba(21,101,192,.1);
+  --purple:#6a35b8; --purple-bg:rgba(106,53,184,.1);
+  --shadow:0 8px 26px rgba(20,40,55,.13);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  background-image:linear-gradient(var(--bg-grid) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
+  background-size:38px 38px;
+  color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.6;
+  min-height:100vh;-webkit-font-smoothing:antialiased;
+  transition:background-color .28s ease,color .28s ease;
+}
+.shell{max-width:1280px;margin:0 auto;padding:0 20px 80px}
+
+/* --- Cabecera ----------------------------------------------------------- */
+.masthead{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;
+  padding:22px 0 18px;border-bottom:1px solid var(--border);margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:13px}
+.brand .glyph{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;
+  border:1px solid var(--accent);border-radius:var(--radius);background:var(--accent-bg);
+  color:var(--accent);font-family:var(--mono);font-size:19px;font-weight:700;
+  box-shadow:0 0 18px var(--accent-glow) inset}
+.brand h1{font-family:var(--mono);font-size:19px;font-weight:600;letter-spacing:-.4px;line-height:1.15}
+.brand h1 span{color:var(--accent)}
+.brand .tag{font-family:var(--mono);font-size:10.5px;color:var(--text-3);
+  letter-spacing:1.6px;text-transform:uppercase;margin-top:2px}
+.mast-actions{display:flex;gap:9px;align-items:center}
+
+/* --- Botones ------------------------------------------------------------- */
+.btn{font-family:var(--mono);font-size:12.5px;font-weight:500;
+  display:inline-flex;align-items:center;gap:7px;padding:9px 15px;
+  border-radius:var(--radius);cursor:pointer;background:var(--panel-2);color:var(--text-2);
+  border:1px solid var(--border);white-space:nowrap;
+  transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease}
+.btn:hover{background:var(--panel-3);color:var(--text);border-color:var(--accent-dim)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:#04120f;border-color:var(--accent);font-weight:700}
+.btn.primary:hover{background:var(--accent-dim);border-color:var(--accent-dim);color:#04120f}
+.btn.ghost{background:transparent}
+.btn.icon{padding:9px 11px}
+.btn.sm{padding:6px 10px;font-size:11.5px}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+
+/* --- Panel --------------------------------------------------------------- */
+.panel{background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow)}
+.panel-head{display:flex;align-items:center;gap:9px;padding:13px 18px;
+  border-bottom:1px solid var(--border-soft);flex-wrap:wrap}
+.panel-head h2{font-family:var(--mono);font-size:12px;font-weight:600;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--text-2)}
+.panel-head .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 9px var(--accent-glow);flex:0 0 7px}
+.panel-body{padding:18px}
+
+/* --- Selector de tipo de objetivo ---------------------------------------- */
+.types{display:flex;flex-wrap:wrap;gap:7px;padding:14px 18px 0}
+.type{font-family:var(--mono);font-size:12px;padding:8px 13px;border-radius:var(--radius);
+  cursor:pointer;background:var(--panel-2);color:var(--text-2);border:1px solid var(--border);
+  display:inline-flex;align-items:center;gap:7px;transition:all .18s ease}
+.type:hover{border-color:var(--accent-dim);color:var(--text)}
+.type:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.type[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent);
+  color:var(--accent);font-weight:600}
+.type .g{font-size:13px;opacity:.9}
+
+/* --- Formulario ---------------------------------------------------------- */
+.form-grid{display:grid;grid-template-columns:2.2fr 1.3fr 1fr auto;gap:14px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-family:var(--mono);font-size:10.5px;letter-spacing:1.3px;
+  text-transform:uppercase;color:var(--text-3);display:flex;gap:6px;align-items:center}
+.field label .opt{opacity:.65;letter-spacing:.5px;text-transform:none}
+.field input,.field select{font-family:var(--mono);font-size:13.5px;
+  background:var(--panel-2);color:var(--text);border:1px solid var(--border);
+  border-radius:var(--radius);padding:11px 13px;width:100%;
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.field input::placeholder{color:var(--text-3);opacity:.72}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-bg);background:var(--panel)}
+.field input[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-bg)}
+.field .hint{font-family:var(--mono);font-size:10.5px;color:var(--danger);min-height:14px}
+.field .note{font-family:var(--mono);font-size:10.5px;color:var(--text-3);min-height:14px}
+
+/* --- Constructor manual (desplegable) ------------------------------------ */
+details.adv{margin-top:16px;border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--panel-2)}
+details.adv summary{font-family:var(--mono);font-size:11.5px;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--text-2);padding:11px 15px;cursor:pointer;
+  list-style:none;display:flex;align-items:center;gap:8px}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary::before{content:"▸";color:var(--accent);transition:transform .2s ease}
+details.adv[open] summary::before{transform:rotate(90deg)}
+details.adv summary:hover{color:var(--text)}
+.adv-body{padding:0 15px 15px;display:flex;flex-direction:column;gap:13px}
+.adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+.adv-out{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px}
+.adv-out code{font-family:var(--mono);font-size:12.5px;color:var(--text);
+  word-break:break-all;flex:1 1 220px;min-width:0}
+.adv-out code:empty::before{content:"la consulta aparecerá aquí";color:var(--text-3)}
+
+/* --- Dashboard ----------------------------------------------------------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin:22px 0}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:15px 16px;position:relative;overflow:hidden;
+  transition:border-color .2s ease,transform .2s ease}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);opacity:.8}
+.stat.w::before{background:var(--warn)}
+.stat.i::before{background:var(--info)}
+.stat.o::before{background:var(--ok)}
+.stat.p::before{background:var(--purple)}
+.stat:hover{border-color:var(--accent-dim);transform:translateY(-2px)}
+.stat .k{font-family:var(--mono);font-size:10px;letter-spacing:1.4px;
+  text-transform:uppercase;color:var(--text-3)}
+.stat .v{font-family:var(--mono);font-size:26px;font-weight:700;line-height:1.15;
+  margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.stat .v.sm{font-size:14px;font-weight:600;letter-spacing:0;word-break:break-all}
+.stat .s{font-family:var(--mono);font-size:10.5px;color:var(--text-3);margin-top:3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* --- Barra de herramientas ----------------------------------------------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;
+  justify-content:space-between;margin:22px 0 14px}
+.toolbar-left{display:flex;flex-wrap:wrap;gap:9px;align-items:center;flex:1 1 320px;min-width:0}
+.toolbar-right{display:flex;flex-wrap:wrap;gap:8px}
+.search-wrap{position:relative;flex:1 1 220px;max-width:340px;min-width:170px}
+.search-wrap input{font-family:var(--mono);font-size:13px;width:100%;
+  background:var(--panel-2);color:var(--text);border:1px solid var(--border);
+  border-radius:var(--radius);padding:9px 13px 9px 34px;
+  transition:border-color .18s ease,box-shadow .18s ease}
+.search-wrap input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.search-wrap .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  color:var(--text-3);font-family:var(--mono);font-size:13px;pointer-events:none}
+select.engine{font-family:var(--mono);font-size:11.5px;background:var(--panel-2);
+  color:var(--text-2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:7px 9px;cursor:pointer}
+select.engine:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+
+/* --- Chips --------------------------------------------------------------- */
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.chip{font-family:var(--mono);font-size:11.5px;padding:6px 12px;border-radius:999px;
+  cursor:pointer;background:var(--panel-2);color:var(--text-2);border:1px solid var(--border);
+  transition:all .18s ease;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--accent-dim);color:var(--text)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent);
+  color:var(--accent);font-weight:600}
+.chip .n{font-size:10px;opacity:.7;background:var(--panel-3);padding:1px 6px;border-radius:999px}
+.chip[aria-pressed="true"] .n{background:transparent;opacity:.85}
+
+/* --- Tarjetas de categoría ----------------------------------------------- */
+.cats{display:flex;flex-direction:column;gap:18px}
+.cat{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow);
+  animation:riseIn .34s cubic-bezier(.22,.9,.3,1) both}
+@keyframes riseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.cat-head{display:flex;align-items:center;gap:11px;padding:13px 17px;
+  border-bottom:1px solid var(--border-soft);background:var(--panel-2)}
+.cat-head .ic{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;
+  border-radius:var(--radius);font-family:var(--mono);font-size:14px;font-weight:700}
+.cat-head .meta{flex:1 1 auto;min-width:0}
+.cat-head h3{font-family:var(--mono);font-size:13.5px;font-weight:600;letter-spacing:-.2px}
+.cat-head .d{font-size:11.5px;color:var(--text-3);line-height:1.45}
+.cat-head .count{font-family:var(--mono);font-size:10.5px;color:var(--text-3);
+  border:1px solid var(--border);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.tone-info .ic{background:var(--info-bg);color:var(--info)}
+.tone-ok   .ic{background:var(--ok-bg);color:var(--ok)}
+.tone-acc  .ic{background:var(--accent-bg);color:var(--accent)}
+.tone-dang .ic{background:var(--danger-bg);color:var(--danger)}
+.tone-warn .ic{background:var(--warn-bg);color:var(--warn)}
+.tone-purp .ic{background:var(--purple-bg);color:var(--purple)}
+
+/* --- Fila de dork --------------------------------------------------------- */
+.dork{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;
+  padding:12px 17px;border-bottom:1px solid var(--border-soft);transition:background .16s ease}
+.dork:last-child{border-bottom:none}
+.dork:hover{background:var(--panel-2)}
+.dork.fav{background:var(--warn-bg)}
+.dork-main{min-width:0;display:flex;flex-direction:column;gap:4px}
+.dork-q{font-family:var(--mono);font-size:13px;color:var(--text);word-break:break-all;line-height:1.5}
+.dork-q .op{color:var(--accent);font-weight:600}
+.dork-q .str{color:var(--warn)}
+.dork-d{font-size:11.5px;color:var(--text-3);line-height:1.45}
+.dork-acts{display:flex;gap:6px;flex-shrink:0}
+.dork-acts .btn{padding:7px 10px;font-size:11.5px}
+.btn.star[aria-pressed="true"]{color:var(--warn);border-color:var(--warn)}
+
+/* --- Enlaces a servicios externos ----------------------------------------- */
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:14px 17px}
+.tool{font-family:var(--mono);font-size:11.5px;padding:7px 12px;border-radius:var(--radius);
+  background:var(--panel-2);color:var(--text-2);border:1px solid var(--border);
+  text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:all .18s ease}
+.tool:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.tool:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tool .ar{opacity:.6}
+
+/* --- Historial ------------------------------------------------------------- */
+.hist-list{display:flex;flex-direction:column;gap:8px}
+.hist{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  padding:10px 13px;background:var(--panel-2);border:1px solid var(--border-soft);
+  border-radius:var(--radius);transition:border-color .18s ease}
+.hist:hover{border-color:var(--accent-dim)}
+.hist .h-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.hist .h-dom{font-family:var(--mono);font-size:12.5px;color:var(--text);word-break:break-all;
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.hist .h-badge{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;
+  background:var(--accent-bg);color:var(--accent);padding:2px 7px;border-radius:999px}
+.hist .h-meta{font-family:var(--mono);font-size:10.5px;color:var(--text-3)}
+.hist .h-acts{display:flex;gap:6px}
+
+/* --- Vacío ----------------------------------------------------------------- */
+.empty{text-align:center;padding:54px 22px;color:var(--text-3);
+  border:1px dashed var(--border);border-radius:var(--radius);background:var(--panel)}
+.empty .big{font-family:var(--mono);font-size:30px;color:var(--border);margin-bottom:12px}
+.empty h3{font-family:var(--mono);font-size:14px;color:var(--text-2);margin-bottom:7px;font-weight:600}
+.empty p{font-size:13px;max-width:48ch;margin:0 auto;line-height:1.6}
+
+/* --- Toasts ---------------------------------------------------------------- */
+.toasts{position:fixed;right:18px;bottom:18px;z-index:9999;
+  display:flex;flex-direction:column;gap:9px;max-width:min(340px,calc(100vw - 36px))}
+.toast{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:var(--radius);
+  background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--accent);
+  box-shadow:var(--shadow);font-family:var(--mono);font-size:12.5px;color:var(--text);
+  animation:slideIn .26s cubic-bezier(.22,.9,.3,1) both}
+.toast.out{animation:slideOut .22s ease forwards}
+.toast.ok{border-left-color:var(--ok)}
+.toast.err{border-left-color:var(--danger)}
+.toast.warn{border-left-color:var(--warn)}
+.toast .t-ic{flex:0 0 auto;font-weight:700;color:var(--accent)}
+.toast.ok .t-ic{color:var(--ok)}
+.toast.err .t-ic{color:var(--danger)}
+.toast.warn .t-ic{color:var(--warn)}
+@keyframes slideIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes slideOut{to{opacity:0;transform:translateX(26px)}}
+
+/* --- Aviso ----------------------------------------------------------------- */
+.legal{margin-top:30px;padding:14px 17px;border-radius:var(--radius);
+  background:var(--warn-bg);border:1px solid var(--warn);border-left-width:3px;
+  font-size:12.5px;color:var(--text-2);line-height:1.6}
+.legal b{font-family:var(--mono);font-size:11.5px;letter-spacing:1px;text-transform:uppercase;
+  display:block;margin-bottom:4px;color:var(--warn)}
+.legal p + p{margin-top:7px}
+footer{margin-top:34px;padding-top:18px;border-top:1px solid var(--border);
+  font-family:var(--mono);font-size:11px;color:var(--text-3);
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* --- Responsive ------------------------------------------------------------ */
+@media (max-width:920px){
+  .form-grid{grid-template-columns:1fr 1fr}
+  .form-grid .field.go{grid-column:1/-1}
+  .form-grid .btn{width:100%;justify-content:center}
+}
+@media (max-width:620px){
+  .shell{padding:0 14px 60px}
+  .form-grid{grid-template-columns:1fr}
+  .mast-actions{width:100%;justify-content:flex-start}
+  .dork{grid-template-columns:1fr}
+  .dork-acts{justify-content:flex-start;flex-wrap:wrap}
+  .toolbar-right{width:100%}
+  .toolbar-right .btn{flex:1 1 auto;justify-content:center}
+  .toasts{left:14px;right:14px;max-width:none}
+  .types{padding:12px 14px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <header class="masthead">
+    <div class="brand">
+      <div class="glyph" aria-hidden="true">&gt;_</div>
+      <div>
+        <h1>Google Dork <span>Assistant by -> Bolox</span></h1>
+        <div class="tag">OSINT · Dominios · Personas · Correos · Usuarios · Teléfonos · IP</div>
+      </div>
+    </div>
+    <div class="mast-actions">
+      <button class="btn icon" id="btnTheme" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+        <span id="themeIcon">☾</span>
+      </button>
+      <button class="btn ghost" id="btnClearAll" type="button" title="Borrar historial y favoritos">⨯ Limpiar datos</button>
+    </div>
+  </header>
+
+  <!-- ====================== GENERADOR ====================== -->
+  <section class="panel" aria-labelledby="genTitle">
+    <div class="panel-head">
+      <span class="dot" aria-hidden="true"></span>
+      <h2 id="genTitle">Generador de consultas</h2>
+    </div>
+
+    <!-- Selector de tipo de objetivo -->
+    <div class="types" id="types" role="group" aria-label="Tipo de objetivo"></div>
+
+    <div class="panel-body">
+      <form class="form-grid" id="genForm" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="inTarget" id="lblTarget">Objetivo</label>
+          <input type="text" id="inTarget" name="target" maxlength="253"
+                 spellcheck="false" aria-describedby="errTarget" required>
+          <span class="hint" id="errTarget" role="alert"></span>
+        </div>
+        <div class="field">
+          <label for="inKeyword">Palabra clave <span class="opt">(opcional)</span></label>
+          <input type="text" id="inKeyword" name="keyword" placeholder="factura, contrato, interno…"
+                 maxlength="80" spellcheck="false" aria-describedby="errKeyword">
+          <span class="hint" id="errKeyword" role="alert"></span>
+        </div>
+        <div class="field">
+          <label for="inExt">Extensión <span class="opt">(opcional)</span></label>
+          <input type="text" id="inExt" name="ext" placeholder="sql, bak, conf…"
+                 maxlength="10" spellcheck="false" aria-describedby="errExt">
+          <span class="hint" id="errExt" role="alert"></span>
+        </div>
+        <div class="field go">
+          <label class="sr" for="btnGen">Generar</label>
+          <button class="btn primary" id="btnGen" type="submit">▸ Generar dorks</button>
+        </div>
+      </form>
+
+      <!-- Constructor manual -->
+      <details class="adv" id="advPanel">
+        <summary>Constructor manual de consultas</summary>
+        <div class="adv-body">
+          <div class="adv-grid">
+            <div class="field">
+              <label for="aSite">site:</label>
+              <input type="text" id="aSite" placeholder="ejemplo.com" spellcheck="false" maxlength="120">
+            </div>
+            <div class="field">
+              <label for="aFiletype">filetype:</label>
+              <input type="text" id="aFiletype" placeholder="pdf" spellcheck="false" maxlength="10">
+            </div>
+            <div class="field">
+              <label for="aInurl">inurl:</label>
+              <input type="text" id="aInurl" placeholder="admin" spellcheck="false" maxlength="80">
+            </div>
+            <div class="field">
+              <label for="aIntitle">intitle:</label>
+              <input type="text" id="aIntitle" placeholder="index of" spellcheck="false" maxlength="80">
+            </div>
+            <div class="field">
+              <label for="aIntext">intext:</label>
+              <input type="text" id="aIntext" placeholder="confidencial" spellcheck="false" maxlength="80">
+            </div>
+            <div class="field">
+              <label for="aExact">frase exacta</label>
+              <input type="text" id="aExact" placeholder="nómina 2026" spellcheck="false" maxlength="120">
+            </div>
+            <div class="field">
+              <label for="aExclude">excluir <span class="opt">(-)</span></label>
+              <input type="text" id="aExclude" placeholder="login" spellcheck="false" maxlength="80">
+            </div>
+            <div class="field">
+              <label for="aAfter">después de</label>
+              <input type="text" id="aAfter" placeholder="2026-01-01" spellcheck="false" maxlength="10">
+            </div>
+            <div class="field">
+              <label for="aBefore">antes de</label>
+              <input type="text" id="aBefore" placeholder="2026-12-31" spellcheck="false" maxlength="10">
+            </div>
+          </div>
+          <div class="adv-out">
+            <code id="advOut"></code>
+            <button class="btn sm" id="advCopy" type="button">⧉ Copiar</button>
+            <button class="btn sm" id="advOpen" type="button">↗ Buscar</button>
+            <button class="btn sm" id="advSave" type="button">★ A favoritos</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================== DASHBOARD ====================== -->
+  <section class="stats" aria-label="Panel de métricas">
+    <div class="stat">
+      <div class="k">Dorks generados</div>
+      <div class="v" id="stDorks">0</div>
+      <div class="s" id="stDorksSub">sin objetivo cargado</div>
+    </div>
+    <div class="stat i">
+      <div class="k">Categorías</div>
+      <div class="v" id="stCats">0</div>
+      <div class="s" id="stCatsSub">—</div>
+    </div>
+    <div class="stat p">
+      <div class="k">Tipo de objetivo</div>
+      <div class="v sm" id="stType">—</div>
+      <div class="s" id="stTypeSub">selecciona arriba</div>
+    </div>
+    <div class="stat w">
+      <div class="k">Favoritos</div>
+      <div class="v" id="stFavs">0</div>
+      <div class="s">guardados localmente</div>
+    </div>
+    <div class="stat o">
+      <div class="k">Fecha y hora</div>
+      <div class="v sm" id="stClock">—</div>
+      <div class="s" id="stDate">—</div>
+    </div>
+  </section>
+
+  <!-- ====================== HERRAMIENTAS ====================== -->
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <div class="search-wrap">
+        <span class="ico" aria-hidden="true">⌕</span>
+        <input type="search" id="inSearch" placeholder="Filtrar dorks…  (Ctrl+K)"
+               aria-label="Filtrar dorks por texto" spellcheck="false">
+      </div>
+      <button class="btn sm" id="btnFavOnly" type="button" aria-pressed="false">☆ Solo favoritos</button>
+      <select class="engine" id="selEngine" aria-label="Buscador de destino">
+        <option value="google">Google</option>
+        <option value="bing">Bing</option>
+        <option value="ddg">DuckDuckGo</option>
+        <option value="startpage">Startpage</option>
+        <option value="yandex">Yandex</option>
+      </select>
+    </div>
+    <div class="toolbar-right">
+      <button class="btn sm" id="btnCopyAll" type="button" disabled>⧉ Copiar todos</button>
+      <button class="btn sm" id="btnTxt" type="button" disabled>↓ TXT</button>
+      <button class="btn sm" id="btnJson" type="button" disabled>↓ JSON</button>
+      <button class="btn sm" id="btnCsv" type="button" disabled>↓ CSV</button>
+    </div>
+  </div>
+
+  <div class="chips" id="chips" role="group" aria-label="Filtrar por categoría"></div>
+
+  <main id="results" aria-live="polite"></main>
+
+  <!-- ====================== HISTORIAL ====================== -->
+  <section class="panel" style="margin-top:26px" aria-labelledby="histTitle">
+    <div class="panel-head">
+      <span class="dot" aria-hidden="true"></span>
+      <h2 id="histTitle">Historial local</h2>
+      <button class="btn sm ghost" id="btnHistClear" type="button" style="margin-left:auto">Vaciar</button>
+    </div>
+    <div class="panel-body"><div class="hist-list" id="histList"></div></div>
+  </section>
+
+  <div class="legal">
+    <b>Uso autorizado y datos personales</b>
+    <p>Esta herramienta solo construye cadenas de búsqueda. No ejecuta consultas por su cuenta,
+       no envía datos a ningún servidor y no accede a ningún sistema. Nada sale de tu navegador.</p>
+    <p>Úsala sobre activos propios, o en investigaciones con mandato y base legal. Cuando el
+       objetivo sea una persona física, recuerda que los resultados son datos personales:
+       en República Dominicana aplica la Ley 172-13, que exige finalidad legítima, proporcionalidad
+       y conservación limitada. Documenta el caso que justifica la búsqueda.</p>
+  </div>
+
+  <footer>
+    <span>Google Dork Assistant · 100% local · sin backend ni telemetría</span>
+    <span>v2.0 · OSINT multi-objetivo</span>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================================
+   GOOGLE DORK ASSISTANT v2 — OSINT multi-objetivo
+
+   Módulos:
+     Utils    → saneamiento, validación por tipo, portapapeles, descargas
+     Store    → persistencia localStorage tolerante a fallos
+     Targets  → definición de los tipos de objetivo y su validación
+     Catalogs → plantillas de dorks por tipo de objetivo
+     Engine   → resolución de plantillas → dorks concretos
+     Services → enlaces a servicios externos por tipo
+     Toast    → notificaciones
+     State    → estado en memoria
+     UI       → renderizado y eventos
+     App      → arranque
+
+   Seguridad: ningún dato de la persona usuaria se inserta como HTML.
+   Todo pasa por textContent / createElement; las URL por encodeURIComponent.
+   Sin eval, sin Function, sin innerHTML dinámico, sin document.write.
+   ========================================================================= */
+'use strict';
+
+/* ---------------------------------------------------------------------------
+   Utils
+   ------------------------------------------------------------------------ */
+const Utils = Object.freeze({
+
+  stripControl(v = '') {
+    return String(v).replace(/[\u0000-\u001F\u007F-\u009F]/g, '').replace(/\s+/g, ' ').trim();
+  },
+
+  /** Quita caracteres que romperían la sintaxis del dork. */
+  clean(v = '') {
+    return this.stripControl(v).replace(/["'`\\<>]/g, '');
+  },
+
+  /** Envuelve en comillas para búsqueda de frase exacta. */
+  quote(v = '') {
+    const c = this.clean(v);
+    return c ? `"${c}"` : '';
+  },
+
+  /* --- Validadores por tipo ------------------------------------------- */
+
+  domain(raw) {
+    let v = this.stripControl(raw).toLowerCase();
+    if (!v) return { ok: false, value: '', error: 'Introduce un dominio.' };
+    v = v.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/^[^@\/]*@/, '');
+    v = v.split(/[\/?#]/)[0].split(':')[0].replace(/^\.+|\.+$/g, '');
+    if (!v) return { ok: false, value: '', error: 'Dominio no reconocible.' };
+    if (v.length > 253) return { ok: false, value: '', error: 'Dominio demasiado largo.' };
+    const RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*\.[a-z]{2,24}$/;
+    return RE.test(v)
+      ? { ok: true, value: v, error: '' }
+      : { ok: false, value: '', error: 'Formato inválido. Ejemplo: ejemplo.com' };
+  },
+
+  email(raw) {
+    const v = this.stripControl(raw).toLowerCase();
+    if (!v) return { ok: false, value: '', error: 'Introduce un correo.' };
+    const RE = /^[a-z0-9._%+-]{1,64}@(?!-)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
+    return RE.test(v)
+      ? { ok: true, value: v, error: '' }
+      : { ok: false, value: '', error: 'Formato inválido. Ejemplo: nombre@dominio.com' };
+  },
+
+  username(raw) {
+    const v = this.stripControl(raw).replace(/^@/, '');
+    if (!v) return { ok: false, value: '', error: 'Introduce un nombre de usuario.' };
+    return /^[A-Za-z0-9._-]{2,64}$/.test(v)
+      ? { ok: true, value: v, error: '' }
+      : { ok: false, value: '', error: 'Solo letras, números, punto, guion y guion bajo.' };
+  },
+
+  person(raw) {
+    const v = this.clean(raw);
+    if (!v) return { ok: false, value: '', error: 'Introduce un nombre.' };
+    if (v.length < 3) return { ok: false, value: '', error: 'Nombre demasiado corto.' };
+    if (v.length > 120) return { ok: false, value: '', error: 'Nombre demasiado largo.' };
+    return { ok: true, value: v, error: '' };
+  },
+
+  org(raw) { return this.person(raw); },
+
+  topic(raw) {
+    const v = this.clean(raw);
+    return v
+      ? { ok: true, value: v, error: '' }
+      : { ok: false, value: '', error: 'Introduce un tema o término.' };
+  },
+
+  /** Teléfono: conserva el + inicial y los dígitos; exige 7–15 dígitos (E.164). */
+  phone(raw) {
+    const s = this.stripControl(raw);
+    if (!s) return { ok: false, value: '', error: 'Introduce un número.' };
+    const plus = s.trim().startsWith('+');
+    const digits = s.replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 15) {
+      return { ok: false, value: '', error: 'Entre 7 y 15 dígitos. Ejemplo: +1 809 555 1234' };
+    }
+    return { ok: true, value: (plus ? '+' : '') + digits, error: '' };
+  },
+
+  ip(raw) {
+    const v = this.stripControl(raw);
+    if (!v) return { ok: false, value: '', error: 'Introduce una IP.' };
+    const v4 = /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+    const v6 = /^[0-9a-fA-F:]{3,45}$/;
+    if (v4.test(v) || (v.includes(':') && v6.test(v))) return { ok: true, value: v, error: '' };
+    return { ok: false, value: '', error: 'IP no válida. Ejemplo: 190.80.12.4' };
+  },
+
+  keyword(raw) {
+    const v = this.clean(raw);
+    if (!raw || !this.stripControl(raw)) return { ok: true, value: '', error: '' };
+    return v
+      ? { ok: true, value: v.slice(0, 80), error: '' }
+      : { ok: false, value: '', error: 'Palabra clave no válida tras el saneamiento.' };
+  },
+
+  ext(raw) {
+    const v = this.stripControl(raw).toLowerCase().replace(/^[.*]+/, '');
+    if (!v) return { ok: true, value: '', error: '' };
+    return /^[a-z0-9]{1,10}$/.test(v)
+      ? { ok: true, value: v, error: '' }
+      : { ok: false, value: '', error: 'Solo letras y números. Ejemplo: sql' };
+  },
+
+  /* --- Derivaciones ---------------------------------------------------- */
+
+  /** Genera las grafías habituales de un teléfono para buscarlas todas. */
+  phoneVariants(normalized) {
+    const digits = normalized.replace(/\D/g, '');
+    const out = new Set([normalized, digits]);
+    // Últimos 10 dígitos → formatos nacionales comunes
+    if (digits.length >= 10) {
+      const d = digits.slice(-10);
+      const a = d.slice(0, 3), b = d.slice(3, 6), c = d.slice(6);
+      out.add(`${a}-${b}-${c}`);
+      out.add(`${a} ${b} ${c}`);
+      out.add(`(${a}) ${b}-${c}`);
+      out.add(`${a}.${b}.${c}`);
+      const cc = digits.slice(0, digits.length - 10);
+      if (cc) {
+        out.add(`+${cc} ${a} ${b} ${c}`);
+        out.add(`+${cc}${d}`);
+        out.add(`+${cc}-${a}-${b}-${c}`);
+      }
+    }
+    return Array.from(out).filter(Boolean);
+  },
+
+  /** Convierte una lista de valores en un grupo OR de frases exactas. */
+  orGroup(values) {
+    const quoted = values.map(v => `"${this.clean(v)}"`).filter(s => s !== '""');
+    return quoted.length > 1 ? `(${quoted.join(' OR ')})` : (quoted[0] || '');
+  },
+
+  /* --- Navegador -------------------------------------------------------- */
+
+  ENGINES: Object.freeze({
+    google:    q => 'https://www.google.com/search?q=' + encodeURIComponent(q),
+    bing:      q => 'https://www.bing.com/search?q=' + encodeURIComponent(q),
+    ddg:       q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q),
+    startpage: q => 'https://www.startpage.com/sp/search?query=' + encodeURIComponent(q),
+    yandex:    q => 'https://yandex.com/search/?text=' + encodeURIComponent(q)
+  }),
+
+  searchUrl(query, engine = 'google') {
+    const fn = this.ENGINES[engine] || this.ENGINES.google;
+    return fn(query);
+  },
+
+  async copy(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch { return false; }
+  },
+
+  download(filename, content, mime = 'text/plain;charset=utf-8') {
+    try {
+      const url = URL.createObjectURL(new Blob([content], { type: mime }));
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      return true;
+    } catch { return false; }
+  },
+
+  stamp(d = new Date()) {
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  },
+
+  humanDate(ts) {
+    try {
+      return new Date(ts).toLocaleString('es-DO',
+        { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    } catch { return new Date(ts).toISOString(); }
+  },
+
+  /** Escapa un campo para CSV (RFC 4180). */
+  csvCell(v) {
+    const s = String(v ?? '');
+    return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  },
+
+  /** Nombre de archivo seguro a partir de un objetivo arbitrario. */
+  safeName(v) {
+    return this.stripControl(v).toLowerCase().replace(/[^a-z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '').slice(0, 48) || 'export';
+  }
+});
+
+/* ---------------------------------------------------------------------------
+   Store
+   ------------------------------------------------------------------------ */
+const Store = Object.freeze({
+  KEYS: Object.freeze({ HIST:'gda2.history', FAV:'gda2.favorites', THEME:'gda2.theme', ENGINE:'gda2.engine' }),
+  MAX_HISTORY: 30,
+
+  read(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return fallback;
+      return JSON.parse(raw) ?? fallback;
+    } catch { return fallback; }
+  },
+  write(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+  },
+  getHistory() { const l = this.read(this.KEYS.HIST, []); return Array.isArray(l) ? l : []; },
+  pushHistory(entry) {
+    const list = this.getHistory().filter(e =>
+      !(e.type === entry.type && e.target === entry.target &&
+        e.keyword === entry.keyword && e.ext === entry.ext));
+    list.unshift(entry);
+    this.write(this.KEYS.HIST, list.slice(0, this.MAX_HISTORY));
+  },
+  clearHistory() { this.write(this.KEYS.HIST, []); },
+  getFavorites() { const l = this.read(this.KEYS.FAV, []); return new Set(Array.isArray(l) ? l : []); },
+  saveFavorites(set) { this.write(this.KEYS.FAV, Array.from(set)); }
+});
+
+/* ---------------------------------------------------------------------------
+   Targets — tipos de objetivo
+   Cada tipo declara su etiqueta, marcador de posición, validador y la nota
+   de ayuda que se muestra bajo el campo.
+   ------------------------------------------------------------------------ */
+const Targets = Object.freeze([
+  { id:'domain',   icon:'🌐', name:'Dominio',  label:'Dominio objetivo',
+    ph:'ejemplo.com',                 validate:'domain' },
+  { id:'person',   icon:'👤', name:'Persona',  label:'Nombre completo',
+    ph:'María Rodríguez Pérez',       validate:'person' },
+  { id:'email',    icon:'✉',  name:'Correo',   label:'Dirección de correo',
+    ph:'nombre@dominio.com',          validate:'email' },
+  { id:'username', icon:'@',  name:'Usuario',  label:'Nombre de usuario',
+    ph:'jrodriguez_dev',              validate:'username' },
+  { id:'phone',    icon:'☎',  name:'Teléfono', label:'Número de teléfono',
+    ph:'+1 809 555 1234',             validate:'phone' },
+  { id:'org',      icon:'🏢', name:'Empresa',  label:'Nombre de la organización',
+    ph:'Unipago SA',                  validate:'org' },
+  { id:'file',     icon:'▤',  name:'Archivos', label:'Tema o término a buscar',
+    ph:'presupuesto 2026',            validate:'topic' },
+  { id:'ip',       icon:'⌁',  name:'IP',       label:'Dirección IP',
+    ph:'190.80.12.4',                 validate:'ip' }
+]);
+
+/* ---------------------------------------------------------------------------
+   Catalogs — plantillas por tipo de objetivo
+
+   Marcadores:
+     {q}  objetivo entrecomillado        {Q}  objetivo sin comillas
+     {k}  palabra clave (sin comillas)   {e}  extensión
+     {u}  usuario derivado del correo    {d}  dominio derivado del correo
+     {pv} grupo OR con las variantes de un teléfono
+   `needs` declara qué entradas opcionales exige la plantilla ('k' o 'e').
+   ------------------------------------------------------------------------ */
+const Catalogs = Object.freeze({
+
+  /* ============================ DOMINIO ============================== */
+  domain: [
+    { id:'d-info', icon:'◉', tone:'tone-info', name:'Información pública',
+      desc:'Qué tiene indexado el buscador sobre el dominio', t:[
+      { t:'site:{Q}', d:'Todas las páginas del dominio indexadas.' },
+      { t:'site:{Q} "{k}"', needs:['k'], d:'Páginas del dominio con la frase exacta indicada.' },
+      { t:'site:{Q} -inurl:(login|signin|registro)', d:'Contenido indexado excluyendo pantallas de acceso.' }
+    ]},
+    { id:'d-files', icon:'▤', tone:'tone-ok', name:'Archivos expuestos',
+      desc:'Documentos publicados que quizá no debieran estar accesibles', t:[
+      { t:'site:{Q} filetype:pdf',  d:'PDF indexados: informes, actas, manuales.' },
+      { t:'site:{Q} filetype:xlsx', d:'Hojas de cálculo: suelen llevar datos personales o financieros.' },
+      { t:'site:{Q} filetype:docx', d:'Documentos de Word: borradores, plantillas, cartas.' },
+      { t:'site:{Q} filetype:txt',  d:'Texto plano: notas, listados, volcados de configuración.' },
+      { t:'site:{Q} filetype:{e}',  needs:['e'], d:'Búsqueda por la extensión personalizada indicada.' },
+      { t:'site:{Q} (filetype:pdf OR filetype:xlsx OR filetype:docx) "{k}"', needs:['k'],
+        d:'Documentos del dominio que mencionan la palabra clave.' }
+    ]},
+    { id:'d-dirs', icon:'▣', tone:'tone-acc', name:'Directorios',
+      desc:'Listados de carpetas y rutas administrativas', t:[
+      { t:'site:{Q} intitle:"index of"', d:'Listado de directorios abierto en el servidor.' },
+      { t:'site:{Q} inurl:backup', d:'Rutas con copias de seguridad accesibles por web.' },
+      { t:'site:{Q} inurl:admin',  d:'Paneles de administración indexados.' },
+      { t:'site:{Q} intitle:"index of" (backup OR dump OR old)', d:'Directorios abiertos con respaldos o versiones antiguas.' }
+    ]},
+    { id:'d-creds', icon:'⚿', tone:'tone-dang', name:'Secretos propios expuestos',
+      desc:'Indicios de configuración o credenciales publicadas por error', t:[
+      { t:'site:{Q} ext:env', d:'Archivos .env: claves de API y cadenas de conexión.' },
+      { t:'site:{Q} "password"', d:'Páginas del dominio donde aparece la palabra password.' },
+      { t:'site:{Q} "username"', d:'Páginas del dominio donde aparece la palabra username.' },
+      { t:'site:{Q} (ext:conf OR ext:cnf OR ext:ini OR ext:yml)', d:'Archivos de configuración accesibles por web.' },
+      { t:'site:{Q} ext:log', d:'Registros del servidor expuestos: rutas internas, errores, sesiones.' }
+    ]},
+    { id:'d-git', icon:'⑂', tone:'tone-warn', name:'Git y repositorios',
+      desc:'Código fuente y metadatos de control de versiones', t:[
+      { t:'site:{Q} ".git"', d:'Referencias a carpetas .git accesibles desde el servidor.' },
+      { t:'site:github.com "{Q}"', d:'Repositorios públicos que mencionan el dominio.' },
+      { t:'site:gitlab.com "{Q}"', d:'Proyectos en GitLab que mencionan el dominio.' },
+      { t:'site:{Q} (inurl:.git OR inurl:.svn OR inurl:.hg)', d:'Metadatos de control de versiones expuestos.' }
+    ]},
+    { id:'d-subs', icon:'⟋', tone:'tone-purp', name:'Subdominios',
+      desc:'Superficie más allá del sitio principal', t:[
+      { t:'site:*.{Q}', d:'Cualquier subdominio indexado.' },
+      { t:'site:*.{Q} -www', d:'Subdominios excluyendo el principal: servicios internos.' },
+      { t:'site:*.{Q} (inurl:dev OR inurl:test OR inurl:staging OR inurl:qa)',
+        d:'Entornos de desarrollo o pruebas publicados por error.' }
+    ]},
+    { id:'d-vuln', icon:'⚡', tone:'tone-dang', name:'Vulnerabilidades',
+      desc:'Indicadores de configuración insegura, shells, vectores de ataque y tecnología expuesta', t:[
+
+      // — Webshells y código malicioso —
+      { t:'site:{Q} (inurl:shell.php OR inurl:cmd.php OR inurl:backdoor.php OR inurl:c99.php OR inurl:r57.php)',
+        d:'Rutas típicas de webshells PHP. Si responden con 200, el servidor puede estar comprometido.' },
+      { t:'site:{Q} filetype:php ("eval" "base64_decode" OR "eval" "gzinflate" OR "eval" "str_rot13")',
+        d:'PHP ofuscado con eval: "eval" + función de deofuscación en la misma página — firma de webshell o dropper. Alta fiabilidad.' },
+      { t:'site:{Q} (intext:"c99shell" OR intext:"r57shell" OR intext:"b374k" OR intext:"WSO Shell" OR intext:"FilesMan")',
+        d:'Nombres de shells conocidas referenciados en el contenido de la página.' },
+
+      // — Inyección SQL —
+      { t:'site:{Q} "You have an error in your SQL syntax"',
+        d:'Mensaje de error de MySQL expuesto: SQLi sin manejar. Revela versión y estructura de la BD.' },
+      { t:'site:{Q} ("Warning: mysql_" OR "Warning: mysqli_" OR "Warning: pg_query")',
+        d:'Warnings de PHP/MySQL en producción: rutas internas, lógica de BD y versiones al descubierto.' },
+      { t:'site:{Q} (inurl:".php?id=" OR inurl:".php?cat=" OR inurl:".php?pid=" OR inurl:".php?nid=")',
+        d:'Parámetros GET numéricos sin sanitizar: vectores clásicos de SQLi por enumeración.' },
+
+      // — LFI / Path traversal —
+      { t:'site:{Q} (inurl:"?page=" OR inurl:"?file=" OR inurl:"?include=" OR inurl:"?doc=" OR inurl:"?path=")',
+        d:'Parámetros de inclusión de archivos: revisarlos manualmente para LFI (Local File Inclusion).' },
+      { t:'site:{Q} "../../etc/passwd"',
+        d:'Artefacto de path traversal indexado: si existe en caché de Google, la vulnerabilidad fue real.' },
+      { t:'site:{Q} (inurl:"?lang=" OR inurl:"?template=" OR inurl:"?module=")',
+        d:'Parámetros de selección de plantilla/idioma: vectores frecuentes de LFI en CMS.' },
+
+      // — Paneles de administración —
+      { t:'site:{Q} (inurl:phpmyadmin OR inurl:/pma/ OR intitle:"phpMyAdmin")',
+        d:'phpMyAdmin expuesto: si no tiene autenticación fuerte o corre versión antigua, es crítico.' },
+      { t:'site:{Q} (intitle:"Admin Panel" OR intitle:"Control Panel" OR intitle:"Administrator Login" OR intitle:"Dashboard" inurl:admin)',
+        d:'Paneles de administración genéricos indexados por Google.' },
+      { t:'site:{Q} (inurl:wp-admin OR inurl:wp-login.php)',
+        d:'WordPress: panel de acceso indexado, posible objetivo de fuerza bruta o credential stuffing.' },
+      { t:'site:{Q} (inurl:/admin/ OR inurl:/administrator/ OR inurl:/manager/ OR inurl:/backend/)',
+        d:'Rutas administrativas comunes expuestas.' },
+
+      // — Errores de aplicación y fingerprinting —
+      { t:'site:{Q} "Fatal error:" filetype:php',
+        d:'Errores fatales PHP en producción: revelan rutas absolutas del servidor, versión de PHP y stack.' },
+      { t:'site:{Q} ("java.lang.NullPointerException" OR "at org.apache" OR "at com.sun" OR "Caused by:")',
+        d:'Excepciones Java sin manejar: fingerprint de servidor de aplicaciones, versiones y estructura.' },
+      { t:'site:{Q} ("Server Error in Application" OR "Microsoft OLE DB Provider" OR "ODBC Microsoft Access Driver")',
+        d:'Errores ASP.NET / MSSQL: tecnología, versión y, a veces, queries internas al descubierto.' },
+      { t:'site:{Q} ("Traceback (most recent call last)" OR "Django Debug" OR "FLASK_DEBUG")',
+        d:'Stack traces de Python/Django/Flask: revelan código fuente, configuración y rutas del proyecto.' },
+
+      // — Backups, configs y archivos olvidados —
+      { t:'site:{Q} (ext:bak OR ext:old OR ext:backup OR ext:orig OR ext:swp)',
+        d:'Archivos de respaldo accesibles: pueden contener código fuente con credenciales embebidas.' },
+      { t:'site:{Q} ext:sql',
+        d:'Volcados de base de datos SQL: tablas, usuarios, contraseñas en texto plano.' },
+      { t:'site:{Q} (inurl:wp-content/uploads ext:php OR inurl:upload ext:php)',
+        d:'PHP en carpetas de subida: vector típico de file upload sin restricción de tipo.' },
+      { t:'site:{Q} (ext:xml OR ext:json) (inurl:config OR inurl:settings OR inurl:credentials)',
+        d:'Archivos de configuración estructurados: APIs, tokens, cadenas de conexión.' },
+
+      // — Parámetros peligrosos (open redirect, SSRF) —
+      { t:'site:{Q} (inurl:"?redirect=" OR inurl:"?url=" OR inurl:"?next=" OR inurl:"?return=" OR inurl:"?goto=")',
+        d:'Parámetros de redirección: revisar manualmente para open redirect o SSRF.' },
+      { t:'site:{Q} (inurl:"?callback=" OR inurl:"?fetch=" OR inurl:"?proxy=" OR inurl:"?load=")',
+        d:'Parámetros de carga de recursos remotos: vectores clásicos de SSRF.' },
+
+      // — APIs y endpoints expuestos —
+      { t:'site:{Q} (inurl:/api/ OR inurl:/v1/ OR inurl:/v2/ OR inurl:/rest/) (ext:json OR ext:xml)',
+        d:'Respuestas de API indexadas: datos y estructura de endpoints sin autenticación.' },
+      { t:'site:{Q} (intitle:"Swagger UI" OR inurl:swagger-ui OR inurl:api-docs OR inurl:openapi.json)',
+        d:'Documentación Swagger/OpenAPI expuesta: lista todos los endpoints y sus parámetros.' },
+
+      // — Tecnología específica —
+      { t:'site:{Q} (inurl:xmlrpc.php)',
+        d:'WordPress xmlrpc.php: si está activo sin restricción, habilita fuerza bruta amplificada (1 petición = 1000 intentos).' },
+      { t:'site:{Q} (inurl:".git/config" OR inurl:".env" OR inurl:"config.php.bak")',
+        d:'Metadatos de git y archivos de entorno: credenciales, tokens y claves de API.' },
+      { t:'site:{Q} (intext:"Powered by" OR intext:"Built with" OR intext:"Running on") (intext:"version" OR intext:"v2." OR intext:"v3.")',
+        d:'Cabeceras y pies que revelan tecnología y versión: útil para buscar CVEs específicos.' }
+    ]}
+  ],
+
+  /* ============================ PERSONA ============================== */
+  person: [
+    { id:'p-prof', icon:'◉', tone:'tone-info', name:'Perfiles y redes',
+      desc:'Dónde tiene presencia pública la persona', t:[
+      { t:'{q} (site:linkedin.com OR site:x.com OR site:twitter.com)', d:'Perfiles profesionales y de microblogging.' },
+      { t:'{q} (site:facebook.com OR site:instagram.com OR site:tiktok.com)', d:'Redes sociales de uso personal.' },
+      { t:'site:linkedin.com/in {q}', d:'Perfil de LinkedIn exacto, filtrando páginas de empresa.' },
+      { t:'{q} (site:github.com OR site:gitlab.com OR site:stackoverflow.com)', d:'Presencia técnica y contribuciones de código.' }
+    ]},
+    { id:'p-docs', icon:'▤', tone:'tone-ok', name:'Documentos y publicaciones',
+      desc:'Archivos públicos donde aparece el nombre', t:[
+      { t:'{q} (filetype:pdf OR filetype:docx OR filetype:xlsx)', d:'Documentos indexados que mencionan a la persona.' },
+      { t:'{q} (CV OR "curriculum vitae" OR resume OR hoja de vida) filetype:pdf', d:'Currículums publicados.' },
+      { t:'{q} filetype:{e}', needs:['e'], d:'Búsqueda por la extensión indicada.' },
+      { t:'{q} "{k}" filetype:pdf', needs:['k'], d:'Documentos que combinan nombre y palabra clave.' },
+      { t:'{q} (filetype:pptx OR filetype:ppt)', d:'Presentaciones: ponencias, charlas, material interno.' }
+    ]},
+    { id:'p-prof2', icon:'🏢', tone:'tone-acc', name:'Vínculos profesionales',
+      desc:'Cargos, empresas y actividad corporativa', t:[
+      { t:'{q} (director OR gerente OR presidente OR socio OR representante)', d:'Menciones a cargos y responsabilidades.' },
+      { t:'{q} (nombramiento OR designado OR asume OR renuncia)', d:'Cambios de cargo reportados públicamente.' },
+      { t:'{q} (conferencia OR ponente OR speaker OR panelista)', d:'Participación en eventos y congresos.' },
+      { t:'{q} (entrevista OR declaraciones OR comunicado)', d:'Apariciones en prensa.' }
+    ]},
+    { id:'p-contact', icon:'✉', tone:'tone-warn', name:'Datos de contacto públicos',
+      desc:'Correos y teléfonos ya publicados abiertamente', t:[
+      { t:'{q} (correo OR email OR "e-mail" OR contacto)', d:'Páginas que publican el contacto de la persona.' },
+      { t:'{q} (teléfono OR telefono OR celular OR móvil OR whatsapp)', d:'Teléfonos publicados en directorios o sitios.' }
+    ]},
+    { id:'p-reg', icon:'⚖', tone:'tone-purp', name:'Registros y menciones oficiales',
+      desc:'Boletines, actas y publicaciones institucionales', t:[
+      { t:'{q} (site:gob.do OR site:.gob.do OR site:.gov)', d:'Menciones en portales gubernamentales.' },
+      { t:'{q} (resolución OR acta OR boletín OR licitación OR registro)', d:'Documentos oficiales y administrativos.' },
+      { t:'{q} (demanda OR sentencia OR expediente OR tribunal)', d:'Referencias judiciales publicadas.' }
+    ]}
+  ],
+
+  /* ============================ CORREO =============================== */
+  email: [
+    { id:'e-where', icon:'◉', tone:'tone-info', name:'Dónde aparece el correo',
+      desc:'Huella pública de la dirección', t:[
+      { t:'{q}', d:'Cualquier página indexada que contenga la dirección exacta.' },
+      { t:'{q} -site:{d}', d:'Menciones fuera del propio dominio del correo.' },
+      { t:'"{u}" "{d}"', d:'Usuario y dominio por separado: captura ofuscaciones tipo "usuario (at) dominio".' },
+      { t:'{q} "{k}"', needs:['k'], d:'El correo junto a la palabra clave indicada.' }
+    ]},
+    { id:'e-docs', icon:'▤', tone:'tone-ok', name:'En documentos',
+      desc:'Archivos publicados que incluyen la dirección', t:[
+      { t:'{q} (filetype:pdf OR filetype:xlsx OR filetype:docx OR filetype:csv)', d:'Documentos con el correo dentro.' },
+      { t:'{q} filetype:{e}', needs:['e'], d:'Búsqueda por la extensión indicada.' },
+      { t:'{q} (filetype:xls OR filetype:xlsx OR filetype:csv)', d:'Listados y bases de datos exportadas.' }
+    ]},
+    { id:'e-code', icon:'⑂', tone:'tone-warn', name:'Código y pastes',
+      desc:'Repositorios y publicaciones de texto donde aparezca', t:[
+      { t:'site:github.com {q}', d:'Commits, issues o archivos en GitHub con el correo.' },
+      { t:'site:gitlab.com {q}', d:'Lo mismo en GitLab.' },
+      { t:'(site:pastebin.com OR site:paste.ee OR site:ghostbin.com OR site:gist.github.com) {q}',
+        d:'Pastes públicos que incluyan la dirección.' }
+    ]},
+    { id:'e-forums', icon:'💬', tone:'tone-purp', name:'Foros, listas y registros',
+      desc:'Comunidades y archivos de correo públicos', t:[
+      { t:'{q} (site:groups.google.com OR inurl:mailman OR inurl:listinfo)', d:'Listas de correo archivadas.' },
+      { t:'{q} (inurl:forum OR inurl:foro OR inurl:thread OR inurl:viewtopic)', d:'Mensajes en foros.' },
+      { t:'{q} (registro OR suscripción OR newsletter OR "sign up")', d:'Formularios y registros públicos.' }
+    ]},
+    { id:'e-dom', icon:'🌐', tone:'tone-acc', name:'El dominio del correo',
+      desc:'Contexto organizativo detrás de la dirección', t:[
+      { t:'site:{d}', d:'El sitio al que pertenece el correo.' },
+      { t:'site:{d} (contacto OR directorio OR equipo OR staff)', d:'Páginas de contacto y directorios internos.' },
+      { t:'"@{d}" -site:{d}', d:'Otras direcciones del mismo dominio mencionadas fuera de él.' }
+    ]}
+  ],
+
+  /* ============================ USUARIO ============================== */
+  username: [
+    { id:'u-plat', icon:'@', tone:'tone-info', name:'Perfiles por plataforma',
+      desc:'El mismo alias en los servicios más comunes', t:[
+      { t:'{q} (site:github.com OR site:gitlab.com OR site:stackoverflow.com)', d:'Presencia técnica.' },
+      { t:'{q} (site:reddit.com OR site:x.com OR site:twitter.com OR site:bsky.app)', d:'Redes de discusión.' },
+      { t:'{q} (site:instagram.com OR site:tiktok.com OR site:youtube.com OR site:twitch.tv)', d:'Plataformas de contenido.' },
+      { t:'{q} (site:linkedin.com OR site:medium.com OR site:dev.to)', d:'Perfiles profesionales y de publicación.' }
+    ]},
+    { id:'u-url', icon:'⟋', tone:'tone-acc', name:'En rutas y URLs',
+      desc:'Sitios que exponen el alias en la dirección', t:[
+      { t:'inurl:{Q}', d:'Cualquier URL que contenga el alias.' },
+      { t:'inurl:{Q} (inurl:profile OR inurl:user OR inurl:member OR inurl:perfil)', d:'Páginas de perfil.' },
+      { t:'intitle:{q}', d:'Páginas cuyo título contiene el alias.' }
+    ]},
+    { id:'u-forums', icon:'💬', tone:'tone-purp', name:'Foros y comunidades',
+      desc:'Participación en espacios de discusión', t:[
+      { t:'{q} (inurl:forum OR inurl:foro OR inurl:viewtopic OR inurl:thread)', d:'Mensajes atribuidos al alias.' },
+      { t:'{q} (autor OR author OR "posted by" OR "publicado por")', d:'Atribuciones de autoría.' },
+      { t:'{q} "{k}"', needs:['k'], d:'El alias junto a la palabra clave indicada.' }
+    ]},
+    { id:'u-leak', icon:'▤', tone:'tone-warn', name:'Documentos y pastes',
+      desc:'Archivos y publicaciones de texto con el alias', t:[
+      { t:'{q} (filetype:pdf OR filetype:txt OR filetype:csv)', d:'Documentos que mencionan el alias.' },
+      { t:'(site:pastebin.com OR site:gist.github.com OR site:paste.ee) {q}', d:'Pastes públicos.' }
+    ]}
+  ],
+
+  /* ============================ TELÉFONO ============================= */
+  phone: [
+    { id:'t-where', icon:'◉', tone:'tone-info', name:'Dónde aparece el número',
+      desc:'Se buscan todas las grafías habituales a la vez', t:[
+      { t:'{pv}', d:'Cualquier página con el número en cualquiera de sus formatos.' },
+      { t:'{pv} "{k}"', needs:['k'], d:'El número junto a la palabra clave indicada.' },
+      { t:'{pv} (contacto OR teléfono OR whatsapp OR llamar)', d:'Páginas de contacto y directorios.' }
+    ]},
+    { id:'t-docs', icon:'▤', tone:'tone-ok', name:'En documentos',
+      desc:'Archivos publicados que incluyen el número', t:[
+      { t:'{pv} (filetype:pdf OR filetype:xlsx OR filetype:docx OR filetype:csv)', d:'Documentos con el número dentro.' },
+      { t:'{pv} filetype:{e}', needs:['e'], d:'Búsqueda por la extensión indicada.' }
+    ]},
+    { id:'t-biz', icon:'🏢', tone:'tone-acc', name:'Actividad comercial',
+      desc:'Anuncios, clasificados y fichas de negocio', t:[
+      { t:'{pv} (venta OR alquiler OR servicio OR oferta)', d:'Clasificados y anuncios.' },
+      { t:'{pv} (empresa OR negocio OR RNC OR comercial)', d:'Fichas de negocio y registros comerciales.' }
+    ]},
+    { id:'t-abuse', icon:'⚠', tone:'tone-dang', name:'Reportes de abuso',
+      desc:'Denuncias públicas asociadas al número', t:[
+      { t:'{pv} (estafa OR fraude OR spam OR scam OR denuncia OR phishing)', d:'Reportes de uso fraudulento.' },
+      { t:'{pv} (reporte OR queja OR "número sospechoso")', d:'Quejas publicadas en foros y portales.' }
+    ]}
+  ],
+
+  /* ============================ EMPRESA ============================== */
+  org: [
+    { id:'o-pub', icon:'◉', tone:'tone-info', name:'Presencia pública',
+      desc:'Sitio oficial, perfiles y menciones generales', t:[
+      { t:'{q}', d:'Menciones generales de la organización.' },
+      { t:'{q} (site:linkedin.com OR site:crunchbase.com)', d:'Perfiles corporativos.' },
+      { t:'{q} "{k}"', needs:['k'], d:'La organización junto a la palabra clave indicada.' }
+    ]},
+    { id:'o-people', icon:'👤', tone:'tone-purp', name:'Personas vinculadas',
+      desc:'Quién trabaja o ha trabajado allí', t:[
+      { t:'site:linkedin.com/in {q}', d:'Perfiles de empleados en LinkedIn.' },
+      { t:'{q} (director OR gerente OR CISO OR CTO OR "jefe de")', d:'Cargos directivos mencionados.' },
+      { t:'{q} (organigrama OR "nuestro equipo" OR staff OR directorio)', d:'Páginas que listan al personal.' }
+    ]},
+    { id:'o-tech', icon:'⑂', tone:'tone-warn', name:'Pila tecnológica',
+      desc:'Las ofertas de empleo revelan qué tecnología se usa dentro', t:[
+      { t:'{q} (vacante OR empleo OR "job" OR contratamos) (experiencia OR requisitos)',
+        d:'Ofertas de empleo: suelen enumerar sistemas y versiones concretas.' },
+      { t:'site:github.com {q}', d:'Repositorios que mencionan la organización.' },
+      { t:'{q} (API OR documentación OR swagger OR postman)', d:'Documentación técnica publicada.' }
+    ]},
+    { id:'o-docs', icon:'▤', tone:'tone-ok', name:'Documentos corporativos',
+      desc:'Informes, contratos y material publicado', t:[
+      { t:'{q} (filetype:pdf OR filetype:docx OR filetype:xlsx)', d:'Documentos indexados de la organización.' },
+      { t:'{q} (memoria OR informe OR "estados financieros" OR auditoría) filetype:pdf', d:'Informes institucionales.' },
+      { t:'{q} (licitación OR contrato OR adjudicación OR proveedor)', d:'Contrataciones públicas y proveedores.' },
+      { t:'{q} filetype:{e}', needs:['e'], d:'Búsqueda por la extensión indicada.' }
+    ]},
+    { id:'o-risk', icon:'⚠', tone:'tone-dang', name:'Reputación e incidentes',
+      desc:'Señales de riesgo reportadas públicamente', t:[
+      { t:'{q} (brecha OR filtración OR "data breach" OR hackeo OR ransomware)', d:'Incidentes de seguridad reportados.' },
+      { t:'{q} (demanda OR sanción OR multa OR investigación)', d:'Procesos legales o regulatorios.' },
+      { t:'{q} (phishing OR suplantación OR "sitio falso" OR fraude)', d:'Suplantación de la marca.' }
+    ]}
+  ],
+
+  /* ============================ ARCHIVOS ============================= */
+  file: [
+    { id:'f-docs', icon:'▤', tone:'tone-ok', name:'Documentos de oficina',
+      desc:'Los formatos que más datos sensibles arrastran', t:[
+      { t:'{q} filetype:pdf',  d:'PDF sobre el tema.' },
+      { t:'{q} filetype:xlsx OR {q} filetype:xls', d:'Hojas de cálculo.' },
+      { t:'{q} filetype:docx OR {q} filetype:doc', d:'Documentos de Word.' },
+      { t:'{q} (filetype:pptx OR filetype:ppt)', d:'Presentaciones.' },
+      { t:'{q} filetype:csv', d:'Exportaciones de datos tabulares.' },
+      { t:'{q} filetype:{e}', needs:['e'], d:'Búsqueda por la extensión indicada.' }
+    ]},
+    { id:'f-tech', icon:'⚙', tone:'tone-warn', name:'Archivos técnicos',
+      desc:'Configuración, respaldos y volcados', t:[
+      { t:'{q} (filetype:sql OR filetype:bak OR filetype:dump)', d:'Respaldos y volcados de base de datos.' },
+      { t:'{q} (filetype:conf OR filetype:ini OR filetype:yml OR filetype:xml)', d:'Archivos de configuración.' },
+      { t:'{q} filetype:log', d:'Registros de aplicación o servidor.' },
+      { t:'{q} (filetype:zip OR filetype:rar OR filetype:7z OR filetype:tar)', d:'Archivos comprimidos publicados.' }
+    ]},
+    { id:'f-dirs', icon:'▣', tone:'tone-acc', name:'Directorios abiertos',
+      desc:'Carpetas servidas sin índice que listan su contenido', t:[
+      { t:'intitle:"index of" {q}', d:'Listados de directorio sobre el tema.' },
+      { t:'intitle:"index of" {q} (backup OR dump OR db OR old)', d:'Directorios con respaldos.' },
+      { t:'intitle:"index of" (parent directory) {q}', d:'Patrón clásico de listado Apache.' }
+    ]},
+    { id:'f-site', icon:'🌐', tone:'tone-info', name:'Acotado a un sitio',
+      desc:'Restringe la búsqueda usando la palabra clave como dominio', t:[
+      { t:'site:{k} {q}', needs:['k'], d:'El tema dentro del dominio indicado en palabra clave.' },
+      { t:'site:{k} {q} (filetype:pdf OR filetype:xlsx)', needs:['k'], d:'Documentos del tema en ese dominio.' }
+    ]}
+  ],
+
+  /* ============================== IP ================================= */
+  ip: [
+    { id:'i-where', icon:'◉', tone:'tone-info', name:'Menciones de la dirección',
+      desc:'Dónde aparece la IP indexada', t:[
+      { t:'{q}', d:'Cualquier página que contenga la IP.' },
+      { t:'{q} "{k}"', needs:['k'], d:'La IP junto a la palabra clave indicada.' },
+      { t:'{q} (servidor OR host OR firewall OR proxy)', d:'Contexto de infraestructura.' }
+    ]},
+    { id:'i-abuse', icon:'⚠', tone:'tone-dang', name:'Reportes de abuso',
+      desc:'Listas negras y denuncias asociadas', t:[
+      { t:'{q} (blacklist OR blocklist OR abuse OR spam OR malware)', d:'Listados de reputación.' },
+      { t:'{q} (botnet OR "command and control" OR C2 OR bruteforce)', d:'Actividad maliciosa reportada.' },
+      { t:'{q} (incidente OR denuncia OR ataque)', d:'Menciones en reportes de incidentes.' }
+    ]},
+    { id:'i-logs', icon:'▤', tone:'tone-warn', name:'En registros y pastes',
+      desc:'Logs publicados que incluyen la dirección', t:[
+      { t:'{q} (filetype:log OR filetype:txt OR filetype:csv)', d:'Registros expuestos con la IP.' },
+      { t:'(site:pastebin.com OR site:gist.github.com OR site:paste.ee) {q}', d:'Pastes públicos.' },
+      { t:'site:github.com {q}', d:'Código o configuración con la IP codificada.' }
+    ]}
+  ]
+});
+
+/* ---------------------------------------------------------------------------
+   Services — enlaces externos útiles por tipo de objetivo
+   Son enlaces que la persona abre manualmente; la herramienta no consulta
+   ninguna API ni envía datos a estos servicios por su cuenta.
+   ------------------------------------------------------------------------ */
+const Services = Object.freeze({
+  domain: v => [
+    ['crt.sh — certificados', `https://crt.sh/?q=${encodeURIComponent('%.' + v)}`],
+    ['Wayback Machine',       `https://web.archive.org/web/*/${encodeURIComponent(v)}/*`],
+    ['Shodan',                `https://www.shodan.io/search?query=${encodeURIComponent('hostname:' + v)}`],
+    ['Censys',                `https://search.censys.io/search?resource=hosts&q=${encodeURIComponent(v)}`],
+    ['VirusTotal',            `https://www.virustotal.com/gui/domain/${encodeURIComponent(v)}`],
+    ['urlscan.io',            `https://urlscan.io/domain/${encodeURIComponent(v)}`]
+  ],
+  email: v => [
+    ['Have I Been Pwned', `https://haveibeenpwned.com/account/${encodeURIComponent(v)}`],
+    ['Wayback Machine',   `https://web.archive.org/web/*/${encodeURIComponent(v)}`]
+  ],
+  username: v => [
+    ['GitHub',   `https://github.com/${encodeURIComponent(v)}`],
+    ['Reddit',   `https://www.reddit.com/user/${encodeURIComponent(v)}`],
+    ['GitLab',   `https://gitlab.com/${encodeURIComponent(v)}`],
+    ['Keybase',  `https://keybase.io/${encodeURIComponent(v)}`],
+    ['Medium',   `https://medium.com/@${encodeURIComponent(v)}`]
+  ],
+  ip: v => [
+    ['Shodan',      `https://www.shodan.io/host/${encodeURIComponent(v)}`],
+    ['AbuseIPDB',   `https://www.abuseipdb.com/check/${encodeURIComponent(v)}`],
+    ['VirusTotal',  `https://www.virustotal.com/gui/ip-address/${encodeURIComponent(v)}`],
+    ['GreyNoise',   `https://viz.greynoise.io/ip/${encodeURIComponent(v)}`],
+    ['Censys',      `https://search.censys.io/hosts/${encodeURIComponent(v)}`]
+  ],
+  org: v => [
+    ['LinkedIn',        `https://www.linkedin.com/search/results/companies/?keywords=${encodeURIComponent(v)}`],
+    ['Wayback Machine', `https://web.archive.org/web/*/${encodeURIComponent(v)}`]
+  ],
+  person: v => [
+    ['LinkedIn', `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(v)}`]
+  ],
+  phone: () => [],
+  file:  () => []
+});
+
+/* ---------------------------------------------------------------------------
+   Engine — resolución de plantillas
+   ------------------------------------------------------------------------ */
+const Engine = Object.freeze({
+
+  /** Construye el diccionario de sustituciones para el objetivo dado. */
+  tokens(type, target, keyword, ext) {
+    const clean = Utils.clean(target);
+    const tok = { Q: clean, q: Utils.quote(clean), k: keyword, e: ext, u: '', d: '', pv: '' };
+
+    if (type === 'email') {
+      const [user, dom] = clean.split('@');
+      tok.u = user || '';
+      tok.d = dom || '';
+    }
+    if (type === 'domain') tok.d = clean;
+    if (type === 'phone')  tok.pv = Utils.orGroup(Utils.phoneVariants(target));
+    // Para teléfono, {q} debe ser el grupo de variantes si se usa suelto
+    if (type === 'phone' && !tok.pv) tok.pv = Utils.quote(clean);
+    return tok;
+  },
+
+  /** Sustituye los marcadores de una plantilla. */
+  resolve(tpl, tok) {
+    return tpl
+      .replaceAll('{Q}', tok.Q)
+      .replaceAll('{q}', tok.q)
+      .replaceAll('{pv}', tok.pv)
+      .replaceAll('{u}', tok.u)
+      .replaceAll('{d}', tok.d)
+      .replaceAll('{k}', tok.k)
+      .replaceAll('{e}', tok.e)
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  },
+
+  generate(type, target, keyword, ext) {
+    const catalog = Catalogs[type] || [];
+    const tok = this.tokens(type, target, keyword, ext);
+
+    return catalog
+      .map(cat => {
+        const dorks = cat.t
+          .filter(tpl => (tpl.needs || []).every(n => (n === 'k' ? !!keyword : n === 'e' ? !!ext : true)))
+          .map(tpl => ({
+            query: this.resolve(tpl.t, tok),
+            desc: tpl.d,
+            category: cat.name,
+            categoryId: cat.id
+          }))
+          .filter(d => d.query.length > 0);
+        return { ...cat, dorks };
+      })
+      .filter(cat => cat.dorks.length > 0);
+  },
+
+  flatten(cats) { return cats.flatMap(c => c.dorks); }
+});
+
+/* ---------------------------------------------------------------------------
+   Toast
+   ------------------------------------------------------------------------ */
+const Toast = Object.freeze({
+  ICONS: { ok:'✓', err:'✕', warn:'!', info:'▸' },
+  show(message, kind = 'info', ttl = 2600) {
+    const host = document.getElementById('toasts');
+    if (!host) return;
+    const el = document.createElement('div');
+    el.className = `toast ${kind}`;
+    const ic = document.createElement('span');
+    ic.className = 't-ic';
+    ic.textContent = this.ICONS[kind] || this.ICONS.info;
+    const tx = document.createElement('span');
+    tx.textContent = message;
+    el.append(ic, tx);
+    host.appendChild(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 220); }, ttl);
+  },
+  ok(m){this.show(m,'ok')}, err(m){this.show(m,'err')},
+  warn(m){this.show(m,'warn')}, info(m){this.show(m,'info')}
+});
+
+/* ---------------------------------------------------------------------------
+   State
+   ------------------------------------------------------------------------ */
+const State = {
+  type: 'domain',
+  input: { target:'', keyword:'', ext:'' },
+  categories: [],
+  favorites: new Set(),
+  filterCat: 'all',
+  filterText: '',
+  favOnly: false,
+  engine: 'google'
+};
+
+/* ---------------------------------------------------------------------------
+   UI
+   ------------------------------------------------------------------------ */
+const UI = {
+  el: {},
+
+  cacheDom() {
+    ['types','genForm','inTarget','lblTarget','inKeyword','inExt','errTarget','errKeyword','errExt',
+     'btnGen','btnTheme','themeIcon','btnClearAll','stDorks','stDorksSub','stCats','stCatsSub',
+     'stType','stTypeSub','stFavs','stClock','stDate','inSearch','btnFavOnly','selEngine',
+     'btnCopyAll','btnTxt','btnJson','btnCsv','chips','results','histList','btnHistClear',
+     'aSite','aFiletype','aInurl','aIntitle','aIntext','aExact','aExclude','aAfter','aBefore',
+     'advOut','advCopy','advOpen','advSave']
+      .forEach(id => { this.el[id] = document.getElementById(id); });
+  },
+
+  typeDef(id = State.type) { return Targets.find(t => t.id === id) || Targets[0]; },
+
+  /* --- Selector de tipo ------------------------------------------------ */
+  renderTypes() {
+    const host = this.el.types;
+    host.textContent = '';
+    Targets.forEach(t => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'type';
+      b.setAttribute('aria-pressed', String(State.type === t.id));
+      const g = document.createElement('span');
+      g.className = 'g';
+      g.textContent = t.icon;
+      const n = document.createElement('span');
+      n.textContent = t.name;
+      b.append(g, n);
+      b.addEventListener('click', () => this.setType(t.id));
+      host.appendChild(b);
+    });
+  },
+
+  setType(id) {
+    State.type = id;
+    const def = this.typeDef(id);
+    this.el.lblTarget.textContent = def.label;
+    this.el.inTarget.placeholder = def.ph;
+    this.el.inTarget.value = '';
+    this.el.errTarget.textContent = '';
+    this.el.inTarget.setAttribute('aria-invalid', 'false');
+    State.categories = [];
+    State.filterCat = 'all';
+    this.renderTypes();
+    this.renderChips();
+    this.renderResults();
+    this.renderStats();
+    this.el.inTarget.focus();
+  },
+
+  /* --- Resaltado sintáctico (sin innerHTML) ---------------------------- */
+  renderQuery(query) {
+    const frag = document.createDocumentFragment();
+    const parts = query.split(/("(?:[^"]*)"|\b(?:site|filetype|inurl|intitle|intext|ext|cache|related|allintitle|allinurl|after|before):)/g);
+    parts.forEach(part => {
+      if (!part) return;
+      if (/^(site|filetype|inurl|intitle|intext|ext|cache|related|allintitle|allinurl|after|before):$/.test(part)) {
+        const s = document.createElement('span'); s.className = 'op'; s.textContent = part; frag.appendChild(s);
+      } else if (/^".*"$/.test(part)) {
+        const s = document.createElement('span'); s.className = 'str'; s.textContent = part; frag.appendChild(s);
+      } else {
+        frag.appendChild(document.createTextNode(part));
+      }
+    });
+    return frag;
+  },
+
+  buildDorkRow(dork) {
+    const row = document.createElement('div');
+    row.className = 'dork';
+    const isFav = State.favorites.has(dork.query);
+    if (isFav) row.classList.add('fav');
+
+    const main = document.createElement('div');
+    main.className = 'dork-main';
+    const q = document.createElement('div');
+    q.className = 'dork-q';
+    q.appendChild(this.renderQuery(dork.query));
+    const d = document.createElement('div');
+    d.className = 'dork-d';
+    d.textContent = dork.desc;
+    main.append(q, d);
+
+    const acts = document.createElement('div');
+    acts.className = 'dork-acts';
+
+    const bCopy = document.createElement('button');
+    bCopy.type = 'button'; bCopy.className = 'btn'; bCopy.textContent = '⧉ Copiar';
+    bCopy.title = 'Copiar la consulta';
+    bCopy.addEventListener('click', async () => {
+      (await Utils.copy(dork.query)) ? Toast.ok('Dork copiado') : Toast.err('No se pudo copiar');
+    });
+
+    const bOpen = document.createElement('button');
+    bOpen.type = 'button'; bOpen.className = 'btn'; bOpen.textContent = '↗ Buscar';
+    bOpen.title = 'Abrir en el buscador seleccionado';
+    bOpen.addEventListener('click', () => {
+      // Apertura solo por acción explícita; nunca automática
+      window.open(Utils.searchUrl(dork.query, State.engine), '_blank', 'noopener,noreferrer');
+    });
+
+    const bFav = document.createElement('button');
+    bFav.type = 'button'; bFav.className = 'btn star';
+    bFav.textContent = isFav ? '★' : '☆';
+    bFav.setAttribute('aria-pressed', String(isFav));
+    bFav.title = 'Marcar como favorito';
+    bFav.addEventListener('click', () => {
+      State.favorites.has(dork.query)
+        ? State.favorites.delete(dork.query)
+        : State.favorites.add(dork.query);
+      Store.saveFavorites(State.favorites);
+      this.renderResults(); this.renderStats();
+    });
+
+    acts.append(bCopy, bOpen, bFav);
+    row.append(main, acts);
+    return row;
+  },
+
+  passesFilter(d) {
+    if (State.favOnly && !State.favorites.has(d.query)) return false;
+    if (State.filterCat !== 'all' && d.categoryId !== State.filterCat) return false;
+    if (State.filterText) {
+      const hay = (d.query + ' ' + d.desc + ' ' + d.category).toLowerCase();
+      if (!hay.includes(State.filterText)) return false;
+    }
+    return true;
+  },
+
+  visibleDorks() { return Engine.flatten(State.categories).filter(d => this.passesFilter(d)); },
+
+  buildEmpty(glyph, title, text) {
+    const box = document.createElement('div'); box.className = 'empty';
+    const b = document.createElement('div'); b.className = 'big'; b.textContent = glyph;
+    const h = document.createElement('h3'); h.textContent = title;
+    const p = document.createElement('p'); p.textContent = text;
+    box.append(b, h, p);
+    return box;
+  },
+
+  /** Barra de enlaces a servicios externos para el objetivo actual. */
+  buildServices() {
+    const fn = Services[State.type];
+    if (!fn) return null;
+    const links = fn(State.input.target);
+    if (!links.length) return null;
+
+    const card = document.createElement('section');
+    card.className = 'cat tone-purp';
+    const head = document.createElement('div');
+    head.className = 'cat-head';
+    const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '⚐';
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const h3 = document.createElement('h3'); h3.textContent = 'Servicios externos';
+    const dd = document.createElement('div'); dd.className = 'd';
+    dd.textContent = 'Consultas directas fuera del buscador. Se abren solo al hacer clic.';
+    meta.append(h3, dd);
+    head.append(ic, meta);
+    card.appendChild(head);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'tools';
+    links.forEach(([label, url]) => {
+      const a = document.createElement('a');
+      a.className = 'tool';
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const t = document.createElement('span'); t.textContent = label;
+      const ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = '↗';
+      a.append(t, ar);
+      wrap.appendChild(a);
+    });
+    card.appendChild(wrap);
+    return card;
+  },
+
+  renderResults() {
+    const host = this.el.results;
+    host.textContent = '';
+
+    if (!State.categories.length) {
+      const def = this.typeDef();
+      host.appendChild(this.buildEmpty('>_', 'Sin consultas generadas',
+        `Elige el tipo de objetivo, escribe ${def.label.toLowerCase()} y pulsa Generar dorks. ` +
+        'Las consultas se organizan por categoría, listas para copiar o abrir manualmente.'));
+      return;
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'cats';
+    let shown = 0;
+
+    State.categories.forEach((cat, i) => {
+      const dorks = cat.dorks.filter(d => this.passesFilter(d));
+      if (!dorks.length) return;
+      shown += dorks.length;
+
+      const card = document.createElement('section');
+      card.className = `cat ${cat.tone || 'tone-acc'}`;
+      card.style.animationDelay = `${Math.min(i * 55, 330)}ms`;
+
+      const head = document.createElement('div'); head.className = 'cat-head';
+      const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = cat.icon;
+      const meta = document.createElement('div'); meta.className = 'meta';
+      const h3 = document.createElement('h3'); h3.textContent = cat.name;
+      const dd = document.createElement('div'); dd.className = 'd'; dd.textContent = cat.desc;
+      meta.append(h3, dd);
+      const cnt = document.createElement('span'); cnt.className = 'count';
+      cnt.textContent = `${dorks.length} ${dorks.length === 1 ? 'dork' : 'dorks'}`;
+      head.append(ic, meta, cnt);
+      card.appendChild(head);
+
+      dorks.forEach(d => card.appendChild(this.buildDorkRow(d)));
+      wrap.appendChild(card);
+    });
+
+    if (!shown) {
+      host.appendChild(this.buildEmpty('⌕', 'Ningún dork coincide',
+        'Prueba a limpiar el buscador, cambiar la categoría activa o desactivar el filtro de favoritos.'));
+      return;
+    }
+
+    const svc = this.buildServices();
+    if (svc && State.filterCat === 'all' && !State.favOnly && !State.filterText) wrap.appendChild(svc);
+
+    host.appendChild(wrap);
+  },
+
+  renderChips() {
+    const host = this.el.chips;
+    host.textContent = '';
+    if (!State.categories.length) return;
+
+    const total = Engine.flatten(State.categories).length;
+    const make = (id, label, n) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip';
+      b.setAttribute('aria-pressed', String(State.filterCat === id));
+      const t = document.createElement('span'); t.textContent = label;
+      const c = document.createElement('span'); c.className = 'n'; c.textContent = String(n);
+      b.append(t, c);
+      b.addEventListener('click', () => {
+        State.filterCat = id; this.renderChips(); this.renderResults();
+      });
+      return b;
+    };
+    host.appendChild(make('all', 'Todas', total));
+    State.categories.forEach(c => host.appendChild(make(c.id, c.name, c.dorks.length)));
+  },
+
+  renderStats() {
+    const all = Engine.flatten(State.categories);
+    const def = this.typeDef();
+    this.el.stDorks.textContent = String(all.length);
+    this.el.stDorksSub.textContent = State.input.target
+      ? `objetivo: ${State.input.target}` : 'sin objetivo cargado';
+    this.el.stCats.textContent = String(State.categories.length);
+    this.el.stCatsSub.textContent = `de ${(Catalogs[State.type] || []).length} del tipo activo`;
+    this.el.stType.textContent = def.name;
+    this.el.stTypeSub.textContent = def.label.toLowerCase();
+    this.el.stFavs.textContent = String(State.favorites.size);
+
+    const has = all.length > 0;
+    [this.el.btnCopyAll, this.el.btnTxt, this.el.btnJson, this.el.btnCsv]
+      .forEach(b => { b.disabled = !has; });
+  },
+
+  startClock() {
+    const tick = () => {
+      const now = new Date();
+      this.el.stClock.textContent = now.toLocaleTimeString('es-DO',
+        { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false });
+      this.el.stDate.textContent = now.toLocaleDateString('es-DO',
+        { weekday:'short', day:'2-digit', month:'short', year:'numeric' });
+    };
+    tick(); setInterval(tick, 1000);
+  },
+
+  renderHistory() {
+    const host = this.el.histList;
+    host.textContent = '';
+    const list = Store.getHistory();
+
+    if (!list.length) {
+      const p = document.createElement('p');
+      p.style.cssText = 'font-family:var(--mono);font-size:12px;color:var(--text-3)';
+      p.textContent = 'Todavía no hay consultas guardadas. Cada generación se registra aquí automáticamente.';
+      host.appendChild(p);
+      return;
+    }
+
+    list.forEach(entry => {
+      const def = Targets.find(t => t.id === entry.type);
+      const row = document.createElement('div'); row.className = 'hist';
+
+      const main = document.createElement('div'); main.className = 'h-main';
+      const dom = document.createElement('div'); dom.className = 'h-dom';
+      const badge = document.createElement('span'); badge.className = 'h-badge';
+      badge.textContent = def ? def.name : entry.type;
+      const txt = document.createElement('span'); txt.textContent = entry.target;
+      dom.append(badge, txt);
+
+      const meta = document.createElement('div'); meta.className = 'h-meta';
+      const bits = [`${entry.count} dorks`, Utils.humanDate(entry.ts)];
+      if (entry.keyword) bits.push(`kw: ${entry.keyword}`);
+      if (entry.ext) bits.push(`ext: ${entry.ext}`);
+      meta.textContent = bits.join('  ·  ');
+      main.append(dom, meta);
+
+      const acts = document.createElement('div'); acts.className = 'h-acts';
+      const bLoad = document.createElement('button');
+      bLoad.type = 'button'; bLoad.className = 'btn sm'; bLoad.textContent = '↺ Recargar';
+      bLoad.addEventListener('click', () => {
+        State.type = entry.type;
+        this.renderTypes();
+        const d = this.typeDef(entry.type);
+        this.el.lblTarget.textContent = d.label;
+        this.el.inTarget.placeholder = d.ph;
+        this.el.inTarget.value = entry.target;
+        this.el.inKeyword.value = entry.keyword || '';
+        this.el.inExt.value = entry.ext || '';
+        this.el.genForm.requestSubmit();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      acts.appendChild(bLoad);
+
+      row.append(main, acts);
+      host.appendChild(row);
+    });
+  },
+
+  applyTheme(theme) {
+    const light = theme === 'light';
+    document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+    this.el.themeIcon.textContent = light ? '☀' : '☾';
+    Store.write(Store.KEYS.THEME, light ? 'light' : 'dark');
+  },
+
+  /* --- Constructor manual ---------------------------------------------- */
+  buildManual() {
+    const g = id => Utils.clean(this.el[id].value);
+    const parts = [];
+    const site = g('aSite'), ft = g('aFiletype'), iu = g('aInurl'), it = g('aIntitle'),
+          ix = g('aIntext'), ex = g('aExact'), nx = g('aExclude'),
+          af = g('aAfter'), bf = g('aBefore');
+
+    if (site) parts.push('site:' + site);
+    if (ft)   parts.push('filetype:' + ft.replace(/^\./, ''));
+    if (iu)   parts.push('inurl:' + (iu.includes(' ') ? `"${iu}"` : iu));
+    if (it)   parts.push('intitle:' + (it.includes(' ') ? `"${it}"` : it));
+    if (ix)   parts.push('intext:' + (ix.includes(' ') ? `"${ix}"` : ix));
+    if (ex)   parts.push(`"${ex}"`);
+    if (nx)   parts.push('-' + (nx.includes(' ') ? `"${nx}"` : nx));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(af)) parts.push('after:' + af);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(bf)) parts.push('before:' + bf);
+
+    const q = parts.join(' ');
+    this.el.advOut.textContent = '';
+    if (q) this.el.advOut.appendChild(this.renderQuery(q));
+    return q;
+  },
+
+  /* --- Exportaciones ---------------------------------------------------- */
+  exportTxt() {
+    const dorks = this.visibleDorks();
+    if (!dorks.length) return Toast.warn('No hay dorks visibles para exportar');
+    const def = this.typeDef();
+    const lines = [
+      '# Google Dork Assistant — exportación',
+      `# Tipo      : ${def.name}`,
+      `# Objetivo  : ${State.input.target}`,
+      State.input.keyword ? `# Palabra   : ${State.input.keyword}` : null,
+      State.input.ext ? `# Extensión : ${State.input.ext}` : null,
+      `# Generado  : ${new Date().toISOString()}`,
+      `# Total     : ${dorks.length}`,
+      '# Uso sobre activos propios o con mandato y base legal.',
+      ''
+    ].filter(Boolean);
+    let cur = '';
+    dorks.forEach(d => {
+      if (d.category !== cur) { cur = d.category; lines.push('', `## ${cur}`, ''); }
+      lines.push(d.query);
+    });
+    const name = `dorks-${State.type}-${Utils.safeName(State.input.target)}-${Utils.stamp()}.txt`;
+    Utils.download(name, lines.join('\n')) ? Toast.ok(`Exportado: ${name}`) : Toast.err('No se pudo generar el archivo');
+  },
+
+  exportJson() {
+    const dorks = this.visibleDorks();
+    if (!dorks.length) return Toast.warn('No hay dorks visibles para exportar');
+    const payload = {
+      tool: 'Google Dork Assistant', version: '2.0',
+      generatedAt: new Date().toISOString(),
+      targetType: State.type,
+      target: {
+        value: State.input.target,
+        keyword: State.input.keyword || null,
+        extension: State.input.ext || null
+      },
+      notice: 'Uso sobre activos propios o en investigaciones con mandato y base legal.',
+      total: dorks.length,
+      results: dorks.map(d => ({
+        category: d.category, categoryId: d.categoryId,
+        query: d.query, description: d.desc,
+        favorite: State.favorites.has(d.query),
+        searchUrl: Utils.searchUrl(d.query, State.engine)
+      }))
+    };
+    const name = `dorks-${State.type}-${Utils.safeName(State.input.target)}-${Utils.stamp()}.json`;
+    Utils.download(name, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8')
+      ? Toast.ok(`Exportado: ${name}`) : Toast.err('No se pudo generar el archivo');
+  },
+
+  exportCsv() {
+    const dorks = this.visibleDorks();
+    if (!dorks.length) return Toast.warn('No hay dorks visibles para exportar');
+    const c = v => Utils.csvCell(v);
+    const rows = [['categoria','consulta','descripcion','favorito','url'].join(',')];
+    dorks.forEach(d => rows.push([
+      c(d.category), c(d.query), c(d.desc),
+      c(State.favorites.has(d.query) ? 'si' : 'no'),
+      c(Utils.searchUrl(d.query, State.engine))
+    ].join(',')));
+    const name = `dorks-${State.type}-${Utils.safeName(State.input.target)}-${Utils.stamp()}.csv`;
+    // BOM para que Excel abra bien los acentos
+    Utils.download(name, '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8')
+      ? Toast.ok(`Exportado: ${name}`) : Toast.err('No se pudo generar el archivo');
+  },
+
+  async copyAll() {
+    const dorks = this.visibleDorks();
+    if (!dorks.length) return Toast.warn('No hay dorks visibles para copiar');
+    (await Utils.copy(dorks.map(d => d.query).join('\n')))
+      ? Toast.ok(`${dorks.length} dorks copiados`) : Toast.err('No se pudo copiar');
+  },
+
+  /* --- Generación -------------------------------------------------------- */
+  showError(input, hint, msg) {
+    hint.textContent = msg || '';
+    input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  },
+
+  handleGenerate(evt) {
+    evt.preventDefault();
+    const def = this.typeDef();
+
+    const tgt = Utils[def.validate](this.el.inTarget.value);
+    const key = Utils.keyword(this.el.inKeyword.value);
+    const ext = Utils.ext(this.el.inExt.value);
+
+    this.showError(this.el.inTarget,  this.el.errTarget,  tgt.ok ? '' : tgt.error);
+    this.showError(this.el.inKeyword, this.el.errKeyword, key.ok ? '' : key.error);
+    this.showError(this.el.inExt,     this.el.errExt,     ext.ok ? '' : ext.error);
+
+    if (!tgt.ok || !key.ok || !ext.ok) {
+      Toast.err(tgt.error || key.error || ext.error);
+      (!tgt.ok ? this.el.inTarget : !key.ok ? this.el.inKeyword : this.el.inExt).focus();
+      return;
+    }
+
+    this.el.inTarget.value = tgt.value;
+    this.el.inKeyword.value = key.value;
+    this.el.inExt.value = ext.value;
+
+    State.input = { target: tgt.value, keyword: key.value, ext: ext.value };
+    State.categories = Engine.generate(State.type, tgt.value, key.value, ext.value);
+    State.filterCat = 'all';
+
+    const total = Engine.flatten(State.categories).length;
+    Store.pushHistory({
+      type: State.type, target: tgt.value, keyword: key.value,
+      ext: ext.value, count: total, ts: Date.now()
+    });
+
+    this.renderChips(); this.renderResults(); this.renderStats(); this.renderHistory();
+    Toast.ok(`${total} dorks generados · ${def.name.toLowerCase()}`);
+  },
+
+  /* --- Eventos ----------------------------------------------------------- */
+  bind() {
+    this.el.genForm.addEventListener('submit', e => this.handleGenerate(e));
+
+    let timer = null;
+    this.el.inSearch.addEventListener('input', e => {
+      const v = Utils.stripControl(e.target.value).toLowerCase();
+      clearTimeout(timer);
+      timer = setTimeout(() => { State.filterText = v; this.renderResults(); }, 140);
+    });
+
+    this.el.btnFavOnly.addEventListener('click', () => {
+      State.favOnly = !State.favOnly;
+      this.el.btnFavOnly.setAttribute('aria-pressed', String(State.favOnly));
+      this.el.btnFavOnly.textContent = State.favOnly ? '★ Solo favoritos' : '☆ Solo favoritos';
+      this.renderResults();
+    });
+
+    this.el.selEngine.addEventListener('change', e => {
+      State.engine = e.target.value;
+      Store.write(Store.KEYS.ENGINE, State.engine);
+      Toast.info(`Buscador: ${e.target.options[e.target.selectedIndex].text}`);
+    });
+
+    this.el.btnCopyAll.addEventListener('click', () => this.copyAll());
+    this.el.btnTxt.addEventListener('click', () => this.exportTxt());
+    this.el.btnJson.addEventListener('click', () => this.exportJson());
+    this.el.btnCsv.addEventListener('click', () => this.exportCsv());
+
+    this.el.btnTheme.addEventListener('click', () => {
+      const now = document.documentElement.getAttribute('data-theme');
+      this.applyTheme(now === 'light' ? 'dark' : 'light');
+    });
+
+    this.el.btnHistClear.addEventListener('click', () => {
+      Store.clearHistory(); this.renderHistory(); Toast.info('Historial vaciado');
+    });
+
+    this.el.btnClearAll.addEventListener('click', () => {
+      Store.clearHistory();
+      State.favorites.clear(); Store.saveFavorites(State.favorites);
+      this.renderHistory(); this.renderResults(); this.renderStats();
+      Toast.info('Historial y favoritos eliminados');
+    });
+
+    // Constructor manual: recalcula en cada cambio
+    ['aSite','aFiletype','aInurl','aIntitle','aIntext','aExact','aExclude','aAfter','aBefore']
+      .forEach(id => this.el[id].addEventListener('input', () => this.buildManual()));
+
+    this.el.advCopy.addEventListener('click', async () => {
+      const q = this.buildManual();
+      if (!q) return Toast.warn('La consulta está vacía');
+      (await Utils.copy(q)) ? Toast.ok('Consulta copiada') : Toast.err('No se pudo copiar');
+    });
+
+    this.el.advOpen.addEventListener('click', () => {
+      const q = this.buildManual();
+      if (!q) return Toast.warn('La consulta está vacía');
+      window.open(Utils.searchUrl(q, State.engine), '_blank', 'noopener,noreferrer');
+    });
+
+    this.el.advSave.addEventListener('click', () => {
+      const q = this.buildManual();
+      if (!q) return Toast.warn('La consulta está vacía');
+      State.favorites.add(q);
+      Store.saveFavorites(State.favorites);
+      this.renderStats();
+      Toast.ok('Guardada en favoritos');
+    });
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault(); this.el.inSearch.focus();
+      }
+    });
+  }
+};
+
+/* ---------------------------------------------------------------------------
+   App
+   ------------------------------------------------------------------------ */
+const App = {
+  init() {
+    UI.cacheDom();
+
+    const savedTheme = Store.read(Store.KEYS.THEME, null);
+    const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches;
+    UI.applyTheme(savedTheme || (prefersLight ? 'light' : 'dark'));
+
+    State.favorites = Store.getFavorites();
+    State.engine = Store.read(Store.KEYS.ENGINE, 'google');
+    UI.el.selEngine.value = State.engine;
+
+    UI.renderTypes();
+    const def = UI.typeDef();
+    UI.el.lblTarget.textContent = def.label;
+    UI.el.inTarget.placeholder = def.ph;
+
+    UI.bind();
+    UI.startClock();
+    UI.renderStats();
+    UI.renderHistory();
+    UI.renderResults();
+    UI.el.inTarget.focus();
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => App.init());
+</script>
+</body>
+</html>
